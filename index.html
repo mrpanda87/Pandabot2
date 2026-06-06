@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>🐼 MrPandabotty</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111418;
+    --card: #16191e;
+    --border: #222830;
+    --accent: #00e5a0;
+    --accent2: #ff6b35;
+    --red: #ff4757;
+    --green: #00e5a0;
+    --muted: #4a5568;
+    --text: #e8edf5;
+    --text2: #8899aa;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+
+  /* grid bg pattern */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 32px 32px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 420px; margin: 0 auto; padding: 0 0 80px; }
+
+  /* Header */
+  .header { padding: 16px 16px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: rgba(10,12,15,0.95); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo-text { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; }
+  .logo-sub { font-size: 10px; color: var(--text2); font-family: var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+  .live-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  /* Tab nav */
+  .tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .tab { flex: 1; padding: 12px 4px; text-align: center; font-size: 10px; font-family: var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); cursor: pointer; transition: all 0.2s; border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Panels */
+  .panel { display: none; padding: 16px; animation: fadeIn 0.2s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Section labels */
+  .section-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card-accent { border-left: 3px solid var(--accent); }
+  .card-red { border-left: 3px solid var(--red); }
+
+  /* Metrics row */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .metric { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 8px; text-align: center; }
+  .metric-val { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+  .metric-label { font-size: 9px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .amber { color: #f6c90e; }
+
+  /* Form elements */
+  .field { margin-bottom: 12px; }
+  .field label { font-size: 11px; color: var(--text2); font-family: var(--mono); letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-bottom: 6px; }
+  input, select, textarea {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: var(--sans); font-size: 14px;
+    padding: 10px 12px; outline: none; transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 72px; resize: vertical; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238899aa' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Buttons */
+  .btn { width: 100%; padding: 13px; border-radius: 10px; border: none; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; font-weight: 700; cursor: pointer; transition: all 0.15s; text-transform: uppercase; }
+  .btn-primary { background: var(--accent); color: #0a0c0f; }
+  .btn-primary:active { transform: scale(0.97); background: #00cc8e; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text2); margin-top: 8px; }
+  .btn-outline:active { background: var(--surface); }
+  .btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); margin-top: 8px; }
+  .btn-sm { width: auto; padding: 7px 14px; font-size: 10px; display: inline-block; }
+
+  /* Trade list */
+  .trade-item { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .trade-item:last-child { border-bottom: none; }
+  .trade-ticker { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+  .trade-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .trade-pnl { font-family: var(--mono); font-size: 14px; font-weight: 700; text-align: right; }
+  .trade-setup { font-size: 10px; color: var(--muted); text-align: right; margin-top: 2px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 9px; font-family: var(--mono); font-weight: 700; letter-spacing: 0.06em; }
+  .badge-long { background: rgba(0,229,160,0.12); color: var(--green); }
+  .badge-short { background: rgba(255,71,87,0.12); color: var(--red); }
+
+  /* Scanner */
+  .scan-result { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; font-size: 13px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; min-height: 60px; color: var(--text); font-family: var(--sans); }
+  .scan-result .loading { color: var(--muted); font-style: italic; }
+
+  /* Bottom nav */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(10,12,15,0.97); border-top: 1px solid var(--border); display: flex; z-index: 20; backdrop-filter: blur(12px); max-width: 420px; margin: 0 auto; }
+  .nav-item { flex: 1; padding: 10px 4px 14px; text-align: center; cursor: pointer; }
+  .nav-icon { font-size: 20px; }
+  .nav-label { font-size: 9px; font-family: var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+  .nav-item.active .nav-label { color: var(--accent); }
+
+  /* Alert builder */
+  .setup-chip { display: inline-block; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); font-size: 12px; margin: 4px; cursor: pointer; transition: all 0.15s; color: var(--text2); }
+  .setup-chip.selected { background: rgba(0,229,160,0.12); border-color: var(--accent); color: var(--accent); }
+
+  .impact-badge { padding: 3px 8px; border-radius: 4px; font-size: 10px; font-family: var(--mono); font-weight: 700; }
+  .impact-high { background: rgba(255,71,87,0.15); color: var(--red); }
+  .impact-med { background: rgba(246,201,14,0.15); color: #f6c90e; }
+  .impact-low { background: rgba(0,229,160,0.12); color: var(--green); }
+
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tg-sent { background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.25); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: var(--green); font-family: var(--mono); margin-top: 10px; display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">🐼</div>
+      <div>
+        <div class="logo-text">MrPandabotty</div>
+        <div class="logo-sub">Scalp Trader</div>
+      </div>
+    </div>
+    <div class="live-dot" title="Live"></div>
+  </div>
+
+  <!-- Panels -->
+
+  <!-- SCANNER -->
+  <div class="panel active" id="panel-scan">
+    <div class="section-label">Pre-market scanner</div>
+
+    <div class="card card-accent">
+      <div class="field">
+        <label>Paste headlines (one per line)</label>
+        <textarea id="headlines" placeholder="Fed holds rates&#10;Tencent beats estimates by 12%&#10;DBS raises FY guidance&#10;NVDA new chip announced..."></textarea>
+      </div>
+      <div class="field">
+        <label>Watchlist</label>
+        <input type="text" id="watchlist" value="DBS.SI, 700.HK, NVDA, TSLA, AAPL"/>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Market</label>
+          <select id="scan-mkt">
+            <option>All markets</option>
+            <option>US only</option>
+            <option>SGX only</option>
+            <option>HKEX only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Session</label>
+          <select id="scan-session">
+            <option>Morning (SG/HK)</option>
+            <option>Night (US)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="runScan()">⚡ Scan &amp; Send to Telegram</button>
+    </div>
+
+    <div class="section-label">Last scan result</div>
+    <div class="scan-result" id="scan-result">Run a scan to see Claude's analysis here.</div>
+    <div class="tg-sent" id="tg-sent">✓ Sent to MrPandabotty on Telegram</div>
+  </div>
+
+  <!-- JOURNAL -->
+  <div class="panel" id="panel-journal">
+
+    <div class="metrics" id="metrics" style="display:none">
+      <div class="metric">
+        <div class="metric-val" id="m-total">0</div>
+        <div class="metric-label">Trades</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val green" id="m-wr">—</div>
+        <div class="metric-label">Win rate</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val" id="m-pnl">—</div>
+        <div class="metric-label">P&amp;L</div>
+      </div>
+    </div>
+
+    <div class="section-label">Log a trade</div>
+    <div class="card">
+      <div class="field-row">
+        <div class="field">
+          <label>Ticker</label>
+          <input type="text" id="j-ticker" placeholder="700.HK"/>
+        </div>
+        <div class="field">
+          <label>Market</label>
+          <select id="j-mkt">
+            <option>HKEX</option>
+            <option>SGX</option>
+            <option>US</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Direction</label>
+          <select id="j-dir">
+            <option>Long</option>
+            <option>Short</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Setup</label>
+          <select id="j-setup">
+            <option>VWAP bounce</option>
+            <option>ORB breakout</option>
+            <option>Momentum</option>
+            <option>News spike</option>
+            <option>Tape read</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Entry</label>
+          <input type="number" id="j-entry" placeholder="0.00" step="0.01"/>
+        </div>
+        <div class="field">
+          <label>Exit</label>
+          <input type="number" id="j-exit" placeholder="0.00" step="0.01"/>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Size (shares)</label>
+          <input type="number" id="j-size" placeholder="100"/>
+        </div>
+        <div class="field">
+          <label>Result</label>
+          <select id="j-result">
+            <option>Win</option>
+            <option>Loss</option>
+            <option>Break-even</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Notes</label>
+        <textarea id="j-notes" placeholder="Setup rationale, emotions, rule violations..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="logTrade()">+ Log Trade</button>
+      <button class="btn btn-outline" onclick="analyzeJournal()">📊 Analyze with Claude → Telegram</button>
+    </div>
+
+    <div id="trade-list"></div>
+  </div>
+
+  <!-- ALERT BUILDER -->
+  <div class="panel" id="panel-alert">
+    <div class="section-label">Trade alert builder</div>
+    <div class="card card-accent">
+      <div class="field-row">
+        <div class="field">
+          <label>Ticker</label>
+          <input type="text" id="a-ticker" placeholder="NVDA"/>
+        </div>
+        <div class="field">
+          <label>Market</label>
+          <select id="a-mkt">
+            <option>US</option>
+            <option>HKEX</option>
+            <option>SGX</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Direction</label>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn btn-sm btn-outline" id="dir-long" onclick="setDir('Long')" style="flex:1;border-color:var(--green);color:var(--green)">▲ Long</button>
+          <button class="btn btn-sm btn-outline" id="dir-short" onclick="setDir('Short')" style="flex:1">▼ Short</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Entry</label><input type="number" id="a-entry" placeholder="0.00" step="0.01" oninput="calcRR()"/></div>
+        <div class="field"><label>Target</label><input type="number" id="a-target" placeholder="0.00" step="0.01" oninput="calcRR()"/></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Stop loss</label><input type="number" id="a-stop" placeholder="0.00" step="0.01" oninput="calcRR()"/></div>
+        <div class="field">
+          <label>R:R ratio</label>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--mono);font-size:14px;color:var(--accent)" id="rr-display">—</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Setup type</label>
+        <div id="setup-chips">
+          <span class="setup-chip selected" onclick="toggleChip(this)">VWAP bounce</span>
+          <span class="setup-chip" onclick="toggleChip(this)">ORB breakout</span>
+          <span class="setup-chip" onclick="toggleChip(this)">Momentum</span>
+          <span class="setup-chip" onclick="toggleChip(this)">News spike</span>
+          <span class="setup-chip" onclick="toggleChip(this)">Tape read</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="sendAlert()">🚀 Send Alert to Telegram</button>
+      <div class="tg-sent" id="alert-sent">✓ Alert sent to MrPandabotty!</div>
+    </div>
+
+    <div class="section-label">Quick briefing prompt</div>
+    <div class="card">
+      <div class="field">
+        <label>Ask Claude anything</label>
+        <textarea id="quick-q" placeholder="What scalp setups work well during Singapore pre-market hours?&#10;&#10;Explain VWAP bounce setup for beginners..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="quickAsk()">Ask Claude → Telegram</button>
+      <div class="tg-sent" id="quick-sent">✓ Answer sent to Telegram!</div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="panel" id="panel-settings">
+    <div class="section-label">Bot configuration</div>
+    <div class="card">
+      <div class="field">
+        <label>Bot token</label>
+        <input type="password" id="cfg-token" value="8732774210:AAGrXKa7af62a4Cf1iv13ayMMlJOfDsR4FY"/>
+      </div>
+      <div class="field">
+        <label>Your chat ID</label>
+        <input type="text" id="cfg-chatid" value="852460874"/>
+      </div>
+      <div class="field">
+        <label>Anthropic API key</label>
+        <input type="password" id="cfg-apikey" placeholder="sk-ant-..."/>
+      </div>
+      <div class="field">
+        <label>Default watchlist</label>
+        <input type="text" id="cfg-watchlist" value="DBS.SI, 700.HK, NVDA, TSLA, AAPL"/>
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+      <div class="tg-sent" id="settings-saved" style="margin-top:10px">✓ Settings saved</div>
+    </div>
+
+    <div class="section-label">Session timings (SGT)</div>
+    <div class="card">
+      <div style="display:grid;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div><div style="font-size:13px;font-weight:500">SGX open</div><div style="font-size:11px;color:var(--text2)">Singapore Exchange</div></div>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--accent)">09:00</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div><div style="font-size:13px;font-weight:500">HKEX open</div><div style="font-size:11px;color:var(--text2)">Hong Kong Exchange</div></div>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--accent)">09:30</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div><div style="font-size:13px;font-weight:500">US pre-market</div><div style="font-size:11px;color:var(--text2)">NYSE / NASDAQ</div></div>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--accent)">20:00</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0">
+          <div><div style="font-size:13px;font-weight:500">US market open</div><div style="font-size:11px;color:var(--text2)">NYSE / NASDAQ</div></div>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--accent)">21:30</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom nav -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchTab('scan',this)">
+    <div class="nav-icon">⚡</div>
+    <div class="nav-label">Scanner</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('journal',this)">
+    <div class="nav-icon">📒</div>
+    <div class="nav-label">Journal</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('alert',this)">
+    <div class="nav-icon">🚀</div>
+    <div class="nav-label">Alert</div>
+  </div>
+  <div class="nav-item" onclick="switchTab('settings',this)">
+    <div class="nav-icon">⚙️</div>
+    <div class="nav-label">Settings</div>
+  </div>
+</div>
+
+<script>
+// ── Init Telegram WebApp ─────────────────────────────────────────
+if (window.Telegram && window.Telegram.WebApp) {
+  Telegram.WebApp.ready();
+  Telegram.WebApp.expand();
+  Telegram.WebApp.setHeaderColor('#0a0c0f');
+  Telegram.WebApp.setBackgroundColor('#0a0c0f');
+}
+
+// ── State ────────────────────────────────────────────────────────
+let trades = JSON.parse(localStorage.getItem('trades') || '[]');
+let alertDir = 'Long';
+let settings = {
+  token: '8732774210:AAGrXKa7af62a4Cf1iv13ayMMlJOfDsR4FY',
+  chatId: '852460874',
+  apiKey: localStorage.getItem('apiKey') || '',
+  watchlist: 'DBS.SI, 700.HK, NVDA, TSLA, AAPL'
+};
+
+// ── Tab switching ────────────────────────────────────────────────
+function switchTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  if (name === 'journal') renderJournal();
+}
+
+// ── Telegram sender ──────────────────────────────────────────────
+async function tgSend(text) {
+  const token = document.getElementById('cfg-token').value || settings.token;
+  const chatId = document.getElementById('cfg-chatid').value || settings.chatId;
+  const url = `https://api.telegram.org/bot${token}/sendMessage`;
+  const chunks = [];
+  for (let i = 0; i < text.length; i += 4000) chunks.push(text.slice(i, i + 4000));
+  for (const chunk of chunks) {
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text: chunk, parse_mode: 'Markdown' })
+    });
+  }
+}
+
+// ── Claude API call ──────────────────────────────────────────────
+async function askClaude(prompt) {
+  const apiKey = document.getElementById('cfg-apikey').value || settings.apiKey;
+  if (!apiKey) {
+    return '⚠️ Please add your Anthropic API key in Settings first.';
+  }
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 900,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const data = await res.json();
+  if (data.error) return '⚠️ ' + data.error.message;
+  return data.content.map(b => b.text || '').join('');
+}
+
+// ── Scanner ──────────────────────────────────────────────────────
+async function runScan() {
+  const headlines = document.getElementById('headlines').value.trim();
+  const watchlist = document.getElementById('watchlist').value;
+  const mkt = document.getElementById('scan-mkt').value;
+  const session = document.getElementById('scan-session').value;
+  if (!headlines) { alert('Please paste some headlines first.'); return; }
+
+  const resultEl = document.getElementById('scan-result');
+  const sentEl = document.getElementById('tg-sent');
+  sentEl.style.display = 'none';
+  resultEl.innerHTML = '<span class="spinner"></span> Scanning with Claude...';
+
+  const prompt = `You are a pre-market briefing assistant for a scalp trader.
+Market focus: ${mkt} | Session: ${session}
+Watchlist: ${watchlist}
+
+Headlines:
+${headlines.split('\n').filter(h=>h.trim()).map(h=>'- '+h).join('\n')}
+
+Respond in this exact format (plain text, no markdown symbols except line breaks):
+
+📊 MARKET SNAPSHOT
+[2-3 sentences on overall tone]
+
+🔥 WATCHLIST FLAGS
+[ticker: HIGH/MED/LOW — reason, one line each]
+
+🌍 MACRO ALERTS
+[bullet list of key macro events]
+
+⚡ SCALP SETUPS
+[2-3 specific tickers with setup, direction, trigger]
+
+⚠️ RISK FLAGS
+[key dangers to watch today]
+
+Keep it tight — I need to read this in 90 seconds.`;
+
+  try {
+    const result = await askClaude(prompt);
+    resultEl.textContent = result;
+    const header = `🐼 *MrPandabotty Pre-Market Briefing*\n_${new Date().toLocaleString('en-SG',{timeZone:'Asia/Singapore',dateStyle:'medium',timeStyle:'short'})} SGT_\n\n`;
+    await tgSend(header + result);
+    sentEl.style.display = 'block';
+  } catch(e) {
+    resultEl.textContent = 'Error: ' + e.message;
+  }
+}
+
+// ── Journal ──────────────────────────────────────────────────────
+function logTrade() {
+  const ticker = document.getElementById('j-ticker').value.trim();
+  const dir = document.getElementById('j-dir').value;
+  const entry = parseFloat(document.getElementById('j-entry').value);
+  const exit = parseFloat(document.getElementById('j-exit').value);
+  const size = parseFloat(document.getElementById('j-size').value) || 1;
+  const mkt = document.getElementById('j-mkt').value;
+  const setup = document.getElementById('j-setup').value;
+  const result = document.getElementById('j-result').value;
+  const notes = document.getElementById('j-notes').value.trim();
+  if (!ticker || isNaN(entry) || isNaN(exit)) { alert('Fill in ticker, entry, and exit.'); return; }
+  const mult = dir === 'Long' ? 1 : -1;
+  const pnl = +(mult * (exit - entry) * size).toFixed(2);
+  trades.unshift({ ticker, dir, entry, exit, size, mkt, setup, result, notes, pnl, time: Date.now() });
+  localStorage.setItem('trades', JSON.stringify(trades));
+  ['j-ticker','j-entry','j-exit','j-size','j-notes'].forEach(id => document.getElementById(id).value = '');
+  renderJournal();
+}
+
+function renderJournal() {
+  const listEl = document.getElementById('trade-list');
+  const metricsEl = document.getElementById('metrics');
+  if (trades.length === 0) { listEl.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:13px;padding:24px">No trades logged yet.</div>'; metricsEl.style.display='none'; return; }
+  metricsEl.style.display = 'grid';
+  const wins = trades.filter(t => t.pnl > 0);
+  const totalPnl = trades.reduce((s,t)=>s+t.pnl,0);
+  const wr = Math.round(wins.length/trades.length*100);
+  document.getElementById('m-total').textContent = trades.length;
+  document.getElementById('m-wr').textContent = wr + '%';
+  const pnlEl = document.getElementById('m-pnl');
+  pnlEl.textContent = (totalPnl>=0?'+':'') + totalPnl.toFixed(2);
+  pnlEl.className = 'metric-val ' + (totalPnl>=0?'green':'red');
+
+  listEl.innerHTML = '<div class="section-label">Trade history</div>' +
+    '<div class="card">' +
+    trades.slice(0,20).map(t => `
+      <div class="trade-item">
+        <div>
+          <div class="trade-ticker">${t.ticker} <span class="badge ${t.dir==='Long'?'badge-long':'badge-short'}">${t.dir}</span></div>
+          <div class="trade-meta">${t.mkt} · ${new Date(t.time).toLocaleDateString('en-SG')}</div>
+        </div>
+        <div>
+          <div class="trade-pnl ${t.pnl>=0?'green':'red'}">${t.pnl>=0?'+':''}${t.pnl.toFixed(2)}</div>
+          <div class="trade-setup">${t.setup}</div>
+        </div>
+      </div>`).join('') +
+    '</div>' +
+    '<button class="btn btn-danger" onclick="clearTrades()">🗑 Clear all trades</button>';
+}
+
+function clearTrades() {
+  if (confirm('Clear all trades?')) { trades=[]; localStorage.removeItem('trades'); renderJournal(); }
+}
+
+async function analyzeJournal() {
+  if (trades.length === 0) { alert('Log some trades first!'); return; }
+  const summary = trades.slice(0,30).map(t =>
+    `${t.ticker} ${t.dir} ${t.mkt} entry:${t.entry} exit:${t.exit} pnl:${t.pnl} setup:${t.setup} notes:${t.notes||'none'}`
+  ).join('\n');
+  const prompt = `Analyse this scalp trader's journal. Identify 3 patterns in wins vs losses, and give 3 concrete improvements.\n\nTrades:\n${summary}`;
+  const result = await askClaude(prompt);
+  const msg = `🐼 *Journal Analysis — MrPandabotty*\n\n${result}`;
+  await tgSend(msg);
+  alert('Analysis sent to your Telegram!');
+}
+
+// ── Alert builder ────────────────────────────────────────────────
+function setDir(dir) {
+  alertDir = dir;
+  document.getElementById('dir-long').style.borderColor = dir==='Long'?'var(--green)':'var(--border)';
+  document.getElementById('dir-long').style.color = dir==='Long'?'var(--green)':'var(--text2)';
+  document.getElementById('dir-short').style.borderColor = dir==='Short'?'var(--red)':'var(--border)';
+  document.getElementById('dir-short').style.color = dir==='Short'?'var(--red)':'var(--text2)';
+  calcRR();
+}
+
+function calcRR() {
+  const entry = parseFloat(document.getElementById('a-entry').value);
+  const target = parseFloat(document.getElementById('a-target').value);
+  const stop = parseFloat(document.getElementById('a-stop').value);
+  if (isNaN(entry)||isNaN(target)||isNaN(stop)||entry===stop) { document.getElementById('rr-display').textContent='—'; return; }
+  const rr = Math.abs(target-entry)/Math.abs(entry-stop);
+  document.getElementById('rr-display').textContent = '1:' + rr.toFixed(2);
+  document.getElementById('rr-display').style.color = rr>=1.5?'var(--green)':rr>=1?'#f6c90e':'var(--red)';
+}
+
+function toggleChip(el) {
+  document.querySelectorAll('.setup-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+async function sendAlert() {
+  const ticker = document.getElementById('a-ticker').value.trim();
+  const mkt = document.getElementById('a-mkt').value;
+  const entry = document.getElementById('a-entry').value;
+  const target = document.getElementById('a-target').value;
+  const stop = document.getElementById('a-stop').value;
+  const setup = document.querySelector('.setup-chip.selected')?.textContent || 'N/A';
+  if (!ticker||!entry||!target||!stop) { alert('Fill in all fields.'); return; }
+  const rr = (Math.abs(target-entry)/Math.abs(entry-stop)).toFixed(2);
+  const emoji = alertDir==='Long'?'🟢':'🔴';
+  const msg = `${emoji} *SCALP ALERT — ${ticker}* (${mkt})\nDirection : ${alertDir.toUpperCase()}\nEntry     : ${entry}\nTarget    : ${target}\nStop      : ${stop}\nR:R       : 1:${rr}\nSetup     : ${setup}\nTime      : ${new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'})} SGT`;
+  await tgSend(msg);
+  const sentEl = document.getElementById('alert-sent');
+  sentEl.style.display = 'block';
+  setTimeout(()=>sentEl.style.display='none', 3000);
+}
+
+async function quickAsk() {
+  const q = document.getElementById('quick-q').value.trim();
+  if (!q) return;
+  const result = await askClaude(q);
+  await tgSend(`🐼 *Claude answers:*\n\n${result}`);
+  const sentEl = document.getElementById('quick-sent');
+  sentEl.style.display = 'block';
+  setTimeout(()=>sentEl.style.display='none', 3000);
+}
+
+// ── Settings ─────────────────────────────────────────────────────
+function saveSettings() {
+  localStorage.setItem('apiKey', document.getElementById('cfg-apikey').value);
+  const sentEl = document.getElementById('settings-saved');
+  sentEl.style.display = 'block';
+  setTimeout(()=>sentEl.style.display='none', 2000);
+}
+
+// ── Init ─────────────────────────────────────────────────────────
+renderJournal();
+</script>
+</body>
+</html>
